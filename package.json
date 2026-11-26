@@ -1,0 +1,13 @@
+{
+  "name": "updraft-relay",
+  "version": "0.1.0",
+  "description": "A one-button booth game where every player's clouds lift the next player in line.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "serve": "node tools/serve.mjs",
+    "playthrough": "node tools/playthrough.cjs"
+  }
+}
