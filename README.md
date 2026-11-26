@@ -24,7 +24,9 @@ in being built, and the day's total is shown between rounds
 
 ## Play
 
-No install, no build step, no network. Any recent desktop browser.
+**Play in your browser:** https://kikimi-02-cmd.github.io/updraft-relay/ (booth board: https://kikimi-02-cmd.github.io/updraft-relay/board.html)
+
+To run it locally: no install, no build step, no network. Any recent desktop browser.
 
 ```bash
 npm run serve           # http://localhost:8080
