@@ -5,6 +5,7 @@ import {
 } from './core.js';
 import { drawText, drawTextCentered, textWidth } from './font.js';
 import { COLOR, TYPE, MOTION, applyCssTokens } from './tokens.js';
+import { createSound } from './sound.js';
 
 const W = 320; // = SCREEN.w in tokens.js
 const H = 180; // = SCREEN.h
@@ -68,6 +69,7 @@ let cam = 0;
 let pressQueued = false;
 let particles = [];
 let resetTaps = [];
+const sound = createSound();
 
 function go(next) {
   screen = next;
@@ -76,10 +78,15 @@ function go(next) {
 
 // ---------- input: one button ----------
 function press() {
+  sound.unlock();
   pressQueued = true;
 }
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
+  if (e.code === 'KeyM') {
+    sound.toggle();
+    return;
+  }
   if (e.code === 'Backspace' && screen === 'title') {
     const now = performance.now();
     resetTaps = [...resetTaps.filter((t) => now - t < 2000), now];
@@ -119,7 +126,10 @@ function update() {
   } else if (screen === 'play') {
     const wants = AUTOPILOT ? autopilotWants(round) : p;
     round = step(round, wants, DT);
-    for (const ev of round.events) spawn(ev);
+    for (const ev of round.events) {
+      spawn(ev);
+      sound.play(ev.type, metres(ev.y ?? round.climber.y));
+    }
     if (round.done) {
       const r = recordRound(day, round);
       day = r.day;
@@ -315,6 +325,8 @@ function drawTitle() {
   drawSky();
   drawGround();
   for (const c of day.sky) drawCloud(c, day.runs + 1);
+  panel(4, 4, 52, 11);
+  drawText(ctx, sound.enabled ? 'M SOUND ON' : 'M SOUND OFF', 6, 7, PAL.shade);
   panel(60, 22, 200, 46);
   drawTextCentered(ctx, 'UPDRAFT RELAY', W / 2, 28, PAL.cream, TYPE.title);
   drawTextCentered(ctx, 'YOUR CLOUDS LIFT THE NEXT PILOT IN LINE', W / 2, 50, PAL.shade);

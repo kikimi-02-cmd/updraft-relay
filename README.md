@@ -33,6 +33,7 @@ npm run serve           # http://localhost:8080
 ```
 
 - Game: `http://localhost:8080/` — Space, Enter, Up arrow, a mouse click or a tap.
+- Sound: press M to mute or unmute; the title screen shows the current setting.
 - Second-monitor board: open `http://localhost:8080/board.html` in a second window of the
   **same browser** on the booth machine. It updates the moment a round ends, with no Wi-Fi.
 - Demo pilot: `?autopilot=1` flies by itself (used for the attract loop and the demo video).
