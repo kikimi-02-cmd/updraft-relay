@@ -1,0 +1,68 @@
+name: Junie task
+
+# Runs JetBrains' AI coding agent Junie (CLI, headless mode) on this repository.
+# Started by hand only (Actions tab -> "Run workflow"), so nobody else can spend the credits.
+on:
+  workflow_dispatch:
+    inputs:
+      task_file:
+        description: "Task file under .junie/tasks/"
+        required: true
+        default: "sound-effects.md"
+
+permissions:
+  contents: write
+
+jobs:
+  junie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the Junie API key secret
+        env:
+          JUNIE_API_KEY: ${{ secrets.JUNIE_API_KEY }}
+        run: |
+          if [ -z "$JUNIE_API_KEY" ]; then
+            echo "::error::Add the repository secret JUNIE_API_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - name: Install Junie CLI
+        run: |
+          curl -fsSL https://junie.jetbrains.com/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run Junie
+        env:
+          JUNIE_API_KEY: ${{ secrets.JUNIE_API_KEY }}
+          TASK_FILE: .junie/tasks/${{ inputs.task_file }}
+        run: |
+          junie --version
+          junie --auth "$JUNIE_API_KEY" --project . --trust-project --skip-update-check \
+            --max-steps 120 --output-format text --json-output-file /tmp/junie-run.json \
+            "$(cat "$TASK_FILE")"
+      - name: Run the tests
+        run: npm test
+      - name: Push Junie's changes to a branch
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "::error::Junie made no changes."
+            exit 1
+          fi
+          git config user.name "Junie via GitHub Actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="junie/${{ github.run_number }}-$(basename "${{ inputs.task_file }}" .md)"
+          git checkout -b "$branch"
+          git add -A
+          git commit -m "Junie: $(basename "${{ inputs.task_file }}" .md)" -m "Made by JetBrains Junie (CLI, headless) in GitHub Actions run ${{ github.run_id }}."
+          git push origin "$branch"
+          echo "Pushed $branch" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep Junie's run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junie-run-log
+          path: /tmp/junie-run.json
+          if-no-files-found: ignore
